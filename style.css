@@ -44,7 +44,7 @@
 .map-cover small,.map-cover strong,.map-cover span,.map-cover>b{z-index:2;text-shadow:0 2px 12px #000}
 
 /* Original anime privilege artwork, transparent WebP spritesheet */
-.tier-art{height:150px;width:100%;margin:-2px 0 12px;border-radius:9px;background-color:#131b17;background-image:url('./assets/privilege-characters.webp');background-repeat:no-repeat;background-size:300% 200%;border:1px solid #ffffff10}
+.tier-art{height:150px;width:100%;margin:-2px 0 12px;border-radius:9px;background-color:#131b17;background-image:url('./assets/privilege-characters.jpg');background-repeat:no-repeat;background-size:300% 200%;border:1px solid #ffffff10}
 .art-unban{background-position:0% 0%;background-color:#202a30}
 .art-bronze{background-position:50% 0%;background-color:#2b211a}
 .art-gold{background-position:100% 0%;background-color:#2b2619}
