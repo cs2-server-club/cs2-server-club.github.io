@@ -59,7 +59,7 @@ function skinGate(){$('#skinGate').classList.toggle('hidden',S.demoWardrobe);$('
 function renderSkins(){const q=$('#skinSearch').value.toLowerCase(),t=$('#skinType').value,r=$('#skinRarity').value,host=$('#skinGrid');host.innerHTML='';skins.filter(s=>(s.name.toLowerCase().includes(q)||s.weapon.toLowerCase().includes(q))&&(t==='all'||s.type===t)&&(r==='all'||s.rarity===r)).forEach(s=>{const b=document.createElement('button');b.className='skin-item'+(S.selected===s.id?' selected':'');const sw=document.createElement('div');sw.className='swatch';sw.style.background=s.color;sw.textContent=s.weapon;const name=document.createElement('b');name.textContent=s.name;const meta=document.createElement('small');meta.textContent=s.wear+' · '+s.rarity.toUpperCase();b.append(sw,name,meta);b.onclick=()=>{S.selected=s.id;renderSkins();$('#weaponArt').textContent=s.weapon;$('#weaponArt').style.background=s.color;$('#weaponArt').style.webkitBackgroundClip='text';$('#weaponArt').style.color='transparent';$('#previewName').textContent=s.name;$('#previewMeta').textContent=s.wear+' · '+s.rarity.toUpperCase()};host.append(b)});if(!host.childElementCount)host.innerHTML='<p class="hint">Скины не найдены.</p>'}
 function renderCases(){
   renderHistory();
-  $$('.open-case').forEach(button=>{
+  $$$('.open-case').forEach(button=>{
     const blocked=Number(S.cooldowns[button.dataset.case]||0)>Date.now();
     button.disabled=blocked;
     button.textContent=blocked?'Уже открыто':'Открыть бесплатно ↗';
@@ -217,14 +217,14 @@ function bind(){
     if(event.target===$('#modal')){closeModal();return}
   });
   // Explicit button handlers: keep store and free cases reliable on touch devices too.
-  $('.buy').forEach(button=>{
+  $$('.buy').forEach(button=>{
     button.type='button';
     button.addEventListener('click',event=>{
       event.preventDefault();event.stopPropagation();
       buyPrivilege(button.dataset.product,Number(button.dataset.price));
     });
   });
-  $('.open-case').forEach(button=>{
+  $$('.open-case').forEach(button=>{
     button.type='button';
     button.addEventListener('click',event=>{
       event.preventDefault();event.stopPropagation();
