@@ -85,3 +85,15 @@
 .privileges article:hover .tier-art img{transform:translateY(-4px) scale(1.035)}
 .buy,.open-case{position:relative;z-index:2;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 .buy:disabled,.open-case:disabled{cursor:not-allowed}
+
+
+/* Reliable 3x2 sprite cropping for privilege card artwork */
+.tier-art{position:relative;display:block;overflow:hidden;isolation:isolate;background-image:none!important;background-color:#172019;}
+.tier-art img{position:absolute;display:block;width:300%;height:200%;max-width:none;max-height:none;object-fit:fill;filter:drop-shadow(0 8px 12px #0008);transition:transform .25s ease;}
+.art-unban img{left:0;top:0;}
+.art-bronze img{left:-100%;top:0;}
+.art-gold img{left:-200%;top:0;}
+.art-diamond img{left:0;top:-100%;}
+.art-admin img{left:-100%;top:-100%;}
+.art-sponsor img{left:-200%;top:-100%;}
+.privileges article:hover .tier-art img{transform:scale(1.025);}
