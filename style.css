@@ -44,14 +44,13 @@
 .map-cover small,.map-cover strong,.map-cover span,.map-cover>b{z-index:2;text-shadow:0 2px 12px #000}
 
 /* Original anime privilege artwork, transparent WebP spritesheet */
-.tier-art{height:150px;width:100%;margin:-2px 0 12px;border-radius:9px;background-color:#131b17;background-image:url('./assets/privilege-characters.jpg');background-repeat:no-repeat;background-size:300% 200%;border:1px solid #ffffff10}
+.tier-art{height:150px;width:100%;margin:-2px 0 12px;border-radius:9px;background-color:#131b17;background-image:url('./assets/privilege-characters.webp');background-repeat:no-repeat;background-size:300% 200%;border:1px solid #ffffff10}
 .art-unban{background-position:0% 0%;background-color:#202a30}
 .art-bronze{background-position:50% 0%;background-color:#2b211a}
 .art-gold{background-position:100% 0%;background-color:#2b2619}
 .art-diamond{background-position:0% 100%;background-color:#1b2933}
 .art-admin{background-position:50% 100%;background-color:#152326}
 .art-sponsor{background-position:100% 100%;background-color:#241d33}
-.tier-art img{display:none!important}
 .privileges article>i{display:none}
 .privileges article{padding-top:14px}
 .privileges article>small{display:block}
@@ -81,7 +80,7 @@
 .skin-item small{display:block;margin-top:3px}
 
 /* Transparent character art for privilege cards */
-.tier-art{display:flex;align-items:center;justify-content:center;isolation:isolate;background:radial-gradient(ellipse at 50% 75%,#ffffff12,transparent 65%),linear-gradient(135deg,#202a23,#131a16);overflow:hidden}
+.tier-art{display:flex;align-items:center;justify-content:center;isolation:isolate;background-color:#202a23;overflow:hidden}
 .tier-art img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 10px 16px #0008);transition:transform .25s ease}
 .privileges article:hover .tier-art img{transform:translateY(-4px) scale(1.035)}
 .buy,.open-case{position:relative;z-index:2;pointer-events:auto;cursor:pointer;touch-action:manipulation}
