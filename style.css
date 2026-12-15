@@ -78,3 +78,10 @@
 /* Skin finish preview is abstract texture art, never an image of a weapon. */
 .skin-item .swatch{border:1px solid #ffffff22}
 .skin-item small{display:block;margin-top:3px}
+
+/* Transparent character art for privilege cards */
+.tier-art{display:flex;align-items:center;justify-content:center;isolation:isolate;background:radial-gradient(ellipse at 50% 75%,#ffffff12,transparent 65%),linear-gradient(135deg,#202a23,#131a16);overflow:hidden}
+.tier-art img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 10px 16px #0008);transition:transform .25s ease}
+.privileges article:hover .tier-art img{transform:translateY(-4px) scale(1.035)}
+.buy,.open-case{position:relative;z-index:2;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.buy:disabled,.open-case:disabled{cursor:not-allowed}
