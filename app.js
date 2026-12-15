@@ -39,7 +39,7 @@ function balance(){
   $('#profileItemCount').textContent=S.items.length;
   $('#profileRoleLabel').textContent=(S.currentPrivilege||'Bronze').toUpperCase()+' MEMBER · DEMO';
   const top=$('#steamTop');if(top)top.innerHTML='◉ <span>'+(S.steamProfile?'Steam: ссылка сохранена':'Вход Steam · скоро')+'</span>';
-  $('[data-favorite]').forEach(b=>{const on=S.favorites.includes(b.dataset.favorite);b.classList.toggle('active',on);b.textContent=on?'♥':'♡'});
+  $$('[data-favorite]').forEach(b=>{const on=S.favorites.includes(b.dataset.favorite);b.classList.toggle('active',on);b.textContent=on?'♥':'♡'});
 }
 function profile(){
   balance();renderInbox();renderCollection();renderPrivilegeCollection();
