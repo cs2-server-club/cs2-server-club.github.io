@@ -1,8 +1,28 @@
 (()=>{'use strict';
-const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s)),KEY='cs2server-state-v1';
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s)),KEY='cs2server-state-v2',LEGACY_KEY='cs2server-state-v1';
 const S={balance:120,favorites:[],items:[],history:[],messages:[{id:1,title:'Система',text:'Добро пожаловать в CS2 SERVER! Это демонстрационный профиль.',date:'Сегодня',unread:true},{id:2,title:'Обновления',text:'Новые карты и режимы скоро появятся в каталоге.',date:'Сегодня',unread:true}],cooldowns:{},purchases:[],currentPrivilege:'Bronze',steamProfile:'',theme:'auto',snow:true,sound:false,demoWardrobe:false,selected:null};
 const skins=[{id:'ak-redline',name:'AK-47 | Redline',weapon:'AK',type:'rifle',rarity:'classified',wear:'Field-Tested',color:'linear-gradient(135deg,#232a30,#8b3231 52%,#1b2328)'},{id:'m4-printstream',name:'M4A1-S | Printstream',weapon:'M4',type:'rifle',rarity:'covert',wear:'Minimal Wear',color:'linear-gradient(135deg,#d6d7d3,#69757b 55%,#252d32)'},{id:'awp-asiimov',name:'AWP | Asiimov',weapon:'AWP',type:'sniper',rarity:'covert',wear:'Field-Tested',color:'linear-gradient(135deg,#f0eee2,#e78a39 50%,#242c37)'},{id:'glock-vogue',name:'Glock-18 | Vogue',weapon:'G',type:'pistol',rarity:'classified',wear:'Minimal Wear',color:'linear-gradient(135deg,#31233c,#d779a8 52%,#24233a)'},{id:'usp-kill',name:'USP-S | Kill Confirmed',weapon:'USP',type:'pistol',rarity:'covert',wear:'Field-Tested',color:'linear-gradient(135deg,#22343a,#b34a4c 58%,#20252a)'},{id:'ak-ice',name:'AK-47 | Ice Coaled',weapon:'AK',type:'rifle',rarity:'rare',wear:'Factory New',color:'linear-gradient(135deg,#9fe5dc,#398b91 50%,#334f70)'}];
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'{}');if(Number.isFinite(x.balance))S.balance=Math.max(0,x.balance);if(Array.isArray(x.favorites))S.favorites=x.favorites;if(Array.isArray(x.items))S.items=x.items;if(Array.isArray(x.history))S.history=x.history.slice(0,12);if(Array.isArray(x.messages))S.messages=x.messages;if(x.cooldowns&&typeof x.cooldowns==='object')S.cooldowns=x.cooldowns;if(Array.isArray(x.purchases))S.purchases=x.purchases;if(typeof x.currentPrivilege==='string')S.currentPrivilege=x.currentPrivilege;if(typeof x.steamProfile==='string')S.steamProfile=x.steamProfile;if(['auto','holiday','mono'].includes(x.theme))S.theme=x.theme;if(typeof x.snow==='boolean')S.snow=x.snow;if(typeof x.sound==='boolean')S.sound=x.sound}catch(e){console.warn('Saved demo data unavailable',e)}}
+function load(){
+  try{
+    const current=localStorage.getItem(KEY);
+    const migrated=!current;
+    const raw=current||localStorage.getItem(LEGACY_KEY)||'{}';
+    const x=JSON.parse(raw);
+    if(Number.isFinite(x.balance))S.balance=Math.max(0,x.balance);
+    if(Array.isArray(x.favorites))S.favorites=x.favorites;
+    if(Array.isArray(x.items))S.items=x.items;
+    if(Array.isArray(x.history))S.history=x.history.slice(0,12);
+    if(Array.isArray(x.messages))S.messages=x.messages;
+    if(Array.isArray(x.purchases))S.purchases=x.purchases;
+    if(typeof x.currentPrivilege==='string')S.currentPrivilege=x.currentPrivilege;
+    if(typeof x.steamProfile==='string')S.steamProfile=x.steamProfile;
+    if(['auto','holiday','mono'].includes(x.theme))S.theme=x.theme;
+    if(typeof x.snow==='boolean')S.snow=x.snow;
+    if(typeof x.sound==='boolean')S.sound=x.sound;
+    S.cooldowns=migrated?{}:(x.cooldowns&&typeof x.cooldowns==='object'?x.cooldowns:{});
+    if(migrated)save();
+  }catch(e){console.warn('Saved demo data unavailable',e);S.cooldowns={};}
+}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({balance:S.balance,favorites:S.favorites,items:S.items,history:S.history,messages:S.messages,cooldowns:S.cooldowns,purchases:S.purchases,currentPrivilege:S.currentPrivilege,steamProfile:S.steamProfile,theme:S.theme,snow:S.snow,sound:S.sound}))}catch(e){toast('Не удалось сохранить данные в браузере.')}}
 function autoTheme(){const m=new Date().getMonth();return m===11||m<=1?'holiday':'mono'}function theme(){return S.theme==='auto'?autoTheme():S.theme}
 function applyTheme(){const h=theme()==='holiday';document.documentElement.dataset.theme=h?'holiday':'mono';$('#sideSeason').textContent=h?'Новогодний сезон':'Монохромный сезон';$('#sideSeasonNote').textContent=h?'Праздничное оформление':'Чёрно-белый стиль';$('#sideSeasonIcon').textContent=h?'✦':'◐';$('#heroSeason').textContent=h?'WINTER UPDATE':'MONOCHROME EDITION';$('#seasonBannerTitle').innerHTML=h?'WINTER<br>FESTIVAL':'MONO<br>CHROME';$('#seasonBannerFoot').textContent=h?'HOLIDAY EDITION':'BLACK & WHITE';$('#seasonBannerDesc').textContent=h?'Праздничная атмосфера сообщества':'Минималистичный сезонный стиль';$('#themeSelect').value=S.theme;$('#themeHint').textContent=S.theme==='auto'?(h?'Авто: новогодняя тема (декабрь — февраль).':'Авто: чёрно-белая тема (март — ноябрь).'):(h?'Вручную включена новогодняя тема.':'Вручную включена чёрно-белая тема.');snow()}
@@ -13,12 +33,12 @@ function modal(icon,title,text,result){$('#modalIcon').textContent=icon;$('#moda
 function go(p){const names={home:'Главная',maps:'Карты',skins:'Скин-чейнджер',shop:'Магазин',cases:'Бесплатные кейсы',profile:'Профиль'};if(!names[p])return;$$('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+p));$$('.nav,.subnav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$('#crumb').textContent=names[p];$('#sidebar').classList.remove('open');if(p==='profile')profile();if(p==='cases'){renderCases();timers()}if(p==='skins')skinGate();window.scrollTo({top:0,behavior:'smooth'})}
 function balance(){
   const ids=['topBalance','homeBalance','profileBalance'];
-  ids.forEach((id,i)=>{const e=$('#'+id);if(e)e.textContent=i===1?S.balance+' ₽ DEMO':S.balance});
+  ids.forEach((id,i)=>{const e=$('#'+id);if(e)e.textContent=i===1?S.balance+' ₽':S.balance});
   $('#homeFavs').innerHTML=S.favorites.length+' <i>MAPS</i>';
   $('#profileFavCount').textContent=S.favorites.length;
   $('#profileItemCount').textContent=S.items.length;
   $('#profileRoleLabel').textContent=(S.currentPrivilege||'Bronze').toUpperCase()+' MEMBER · DEMO';
-  const top=$('#steamTop');if(top)top.innerHTML='◉ <span>'+(S.steamProfile?'Steam: профиль':'Привязать Steam')+'</span>';
+  const top=$('#steamTop');if(top)top.innerHTML='◉ <span>'+(S.steamProfile?'Steam: ссылка сохранена':'Вход Steam · скоро')+'</span>';
   $('[data-favorite]').forEach(b=>{const on=S.favorites.includes(b.dataset.favorite);b.classList.toggle('active',on);b.textContent=on?'♥':'♡'});
 }
 function profile(){
@@ -37,7 +57,7 @@ function renderCollection(){const h=$('#collection');h.innerHTML='';if(!S.items.
 function filterMaps(){const q=$('#mapSearch').value.toLowerCase().trim(),f=$('#mapFilters .active')?.dataset.filter||'all';let n=0;$$('.map-card').forEach(c=>{const ok=(c.dataset.search+' '+c.innerText).toLowerCase().includes(q)&&(f==='all'||c.dataset.category===f);c.classList.toggle('hidden',!ok);if(ok)n++});$('#mapsEmpty').classList.toggle('hidden',n!==0)}
 function skinGate(){$('#skinGate').classList.toggle('hidden',S.demoWardrobe);$('#skinDemo').classList.toggle('hidden',!S.demoWardrobe);if(S.demoWardrobe)renderSkins()}
 function renderSkins(){const q=$('#skinSearch').value.toLowerCase(),t=$('#skinType').value,r=$('#skinRarity').value,host=$('#skinGrid');host.innerHTML='';skins.filter(s=>(s.name.toLowerCase().includes(q)||s.weapon.toLowerCase().includes(q))&&(t==='all'||s.type===t)&&(r==='all'||s.rarity===r)).forEach(s=>{const b=document.createElement('button');b.className='skin-item'+(S.selected===s.id?' selected':'');const sw=document.createElement('div');sw.className='swatch';sw.style.background=s.color;sw.textContent=s.weapon;const name=document.createElement('b');name.textContent=s.name;const meta=document.createElement('small');meta.textContent=s.wear+' · '+s.rarity.toUpperCase();b.append(sw,name,meta);b.onclick=()=>{S.selected=s.id;renderSkins();$('#weaponArt').textContent=s.weapon;$('#weaponArt').style.background=s.color;$('#weaponArt').style.webkitBackgroundClip='text';$('#weaponArt').style.color='transparent';$('#previewName').textContent=s.name;$('#previewMeta').textContent=s.wear+' · '+s.rarity.toUpperCase()};host.append(b)});if(!host.childElementCount)host.innerHTML='<p class="hint">Скины не найдены.</p>'}
-function renderCases(){renderHistory();$$('.open-case').forEach(b=>{b.disabled=(S.cooldowns[b.dataset.case]||0)>Date.now()})}
+function renderCases(){renderHistory();$('.open-case').forEach(b=>{const blocked=(S.cooldowns[b.dataset.case]||0)>Date.now();b.disabled=blocked;b.textContent=blocked?'Уже открыт':'Открыть бесплатно ↗'})}
 function timers(){
   ['case1','case2'].forEach(id=>{
     const end=Number(S.cooldowns[id]||0),left=end-Date.now(),label=$('#timer-'+id),btn=$('.open-case[data-case="'+id+'"]');
@@ -83,25 +103,28 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 function buyPrivilege(name,price){
   const already=S.purchases.some(p=>p.name===name);
   if(already){modal('✓','Уже приобретено','Эта привилегия уже есть в твоём локальном демо-профиле.');return}
-  if(S.balance<price){modal('₽','Недостаточно ₽ DEMO','Для покупки '+name+' нужно '+price+' ₽ DEMO. Текущий баланс: '+S.balance+' ₽ DEMO. Реального пополнения в этой версии нет.');return}
+  if(S.balance<price){modal('₽','Недостаточно рублей (демо)','Для покупки '+name+' нужно '+price+' ₽ DEMO. Текущий баланс: '+S.balance+' ₽ DEMO. Реального пополнения в этой версии нет.');return}
   S.balance-=price;
   S.purchases.push({name,price,date:new Date().toLocaleDateString('ru-RU')});
   const ranks=['Bronze','Gold','Diamond','Admin','Sponsor'];
   if(ranks.includes(name)&&ranks.indexOf(name)>ranks.indexOf(S.currentPrivilege))S.currentPrivilege=name;
   save();balance();profile();
   const note=name==='Разбан'?'Создана только демонстрационная заявка. Настоящий бан не снимается.':(name==='Admin'?'Это только отметка в демо-профиле и не даёт реальных прав администратора.':'Привилегия добавлена в локальный демо-профиль.');
-  modal('✓','Покупка в демо выполнена',name+' добавлена. Списано '+price+' ₽ DEMO. '+note);
+  modal('✓','Покупка в демо выполнена',name+' добавлена. Списано '+price+' ₽ виртуального демо-баланса. '+note);
 }
 function connectSteamProfile(){
-  modal('◉','Привязать публичный профиль Steam','Вставь ссылку на свой публичный профиль Steam. Не вводи пароль или код подтверждения — эта версия сохранит только ссылку на этом устройстве.','<label class="steam-input-label" for="steamProfileInput">ССЫЛКА НА ПУБЛИЧНЫЙ ПРОФИЛЬ</label><input id="steamProfileInput" class="steam-profile-input" type="url" placeholder="https://steamcommunity.com/id/..." value="'+escapeHtml(S.steamProfile)+'"><small class="steam-input-note">Ссылка не подтверждает владение аккаунтом. Настоящая авторизация Steam OpenID требует серверной проверки.</small><button id="steamProfileSave" class="btn primary steam-save">Сохранить ссылку</button>');
+  modal('◉','Вход через Steam пока не подключён',
+    'Эта версия работает на статическом GitHub Pages и не имеет сервера для проверки Steam OpenID. Поэтому настоящий вход и регистрация через Steam пока недоступны. Пароль и код Steam здесь вводить нельзя.',
+    '<p class="steam-input-note">Пока можно пользоваться гостевым режимом. При желании добавь ссылку на публичный Steam-профиль — она будет только отображаться, но не подтвердит владение аккаунтом.</p><label class="steam-input-label" for="steamProfileInput">ПУБЛИЧНАЯ ССЫЛКА STEAM</label><input id="steamProfileInput" class="steam-profile-input" type="url" placeholder="https://steamcommunity.com/id/..." value="'+escapeHtml(S.steamProfile)+'"><button id="steamProfileSave" class="btn primary steam-save">Сохранить ссылку</button><a class="steam-official-link" href="https://steamcommunity.com/login/home/" target="_blank" rel="noopener">Открыть официальный Steam</a>');
   $('#steamProfileSave').onclick=()=>{
     const raw=$('#steamProfileInput').value.trim();let u;
     try{u=new URL(raw)}catch(e){toast('Введи корректную ссылку Steam.');return}
-    const validHost=['steamcommunity.com','www.steamcommunity.com'].includes(u.hostname.toLowerCase());
-    const validPath=/^\/(id\/[A-Za-z0-9_-]+|profiles\/[0-9]{17})\/?$/.test(u.pathname);
-    if(u.protocol!=='https:'||!validHost||!validPath){toast('Подойдёт публичная ссылка steamcommunity.com/id/... или /profiles/17 цифр.');return}
+    const host=['steamcommunity.com','www.steamcommunity.com'].includes(u.hostname.toLowerCase());
+    const parts=u.pathname.split('/').filter(Boolean);
+    const validPath=parts.length===2&&((parts[0]==='id'&&parts[1].length>0)||(parts[0]==='profiles'&&parts[1].length===17&&Array.from(parts[1]).every(ch=>ch>='0'&&ch<='9')));
+    if(u.protocol!=='https:'||!host||!validPath){toast('Подойдёт steamcommunity.com/id/... или /profiles/17 цифр.');return}
     S.steamProfile='https://steamcommunity.com'+u.pathname.replace(/\/$/,'');
-    save();profile();closeModal();toast('Ссылка Steam сохранена локально. Аккаунт пока не подтверждён.');
+    save();profile();closeModal();toast('Ссылка сохранена локально. Steam-вход не подтверждён.');
   };
 }
 let audioCtx=null,musicMaster=null,musicTimer=null,musicStep=0;
@@ -112,15 +135,23 @@ function playAmbientBar(){
   chord.forEach((hz,i)=>{
     const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
     osc.type='sine';osc.frequency.value=hz*(i===0?1:2);
-    gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(i===0?0.045:0.019,now+1.1);gain.gain.setValueAtTime(i===0?0.045:0.019,now+3.2);gain.gain.linearRampToValueAtTime(0,now+4.5);
+    gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(i===0?0.14:0.07,now+1.1);gain.gain.setValueAtTime(i===0?0.045:0.019,now+3.2);gain.gain.linearRampToValueAtTime(0,now+4.5);
     osc.connect(gain);gain.connect(musicMaster);osc.start(now);osc.stop(now+4.6);
   });
   const melody=[chord[2]*2,chord[1]*2,chord[0]*4,chord[1]*2];
   melody.forEach((hz,i)=>{
     const start=now+0.35+i*0.82,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
     osc.type='triangle';osc.frequency.value=hz;
-    gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(0.012,start+0.18);gain.gain.exponentialRampToValueAtTime(0.0001,start+0.72);
+    gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(0.048,start+0.18);gain.gain.exponentialRampToValueAtTime(0.0001,start+0.72);
     osc.connect(gain);gain.connect(musicMaster);osc.start(start);osc.stop(start+0.75);
+  });
+}
+function setMusicButtons(on){
+  ['#musicToggle','#heroMusicToggle'].forEach(sel=>{
+    const b=$(sel);if(!b)return;
+    b.classList.toggle('playing',on);
+    b.setAttribute('aria-pressed',String(on));
+    b.innerHTML=on?'♫ <span>Музыка: ВКЛ</span>':'♫ <span>Включить музыку</span>';
   });
 }
 async function toggleMusic(){
@@ -129,11 +160,11 @@ async function toggleMusic(){
     if(musicTimer){clearInterval(musicTimer);musicTimer=null;if(musicMaster)musicMaster.gain.setTargetAtTime(0,audioCtx.currentTime,0.2);button.classList.remove('playing');button.setAttribute('aria-pressed','false');button.innerHTML='♫ <span>Музыка: выкл.</span>';return}
     const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor){toast('Этот браузер не поддерживает фоновую музыку.');return}
     if(!audioCtx)audioCtx=new AudioCtor();if(audioCtx.state==='suspended')await audioCtx.resume();
-    musicMaster=audioCtx.createGain();musicMaster.gain.value=0.55;musicMaster.connect(audioCtx.destination);musicStep=0;playAmbientBar();musicTimer=setInterval(playAmbientBar,4600);
-    button.classList.add('playing');button.setAttribute('aria-pressed','true');button.innerHTML='♫ <span>Музыка: вкл.</span>';toast('Включена оригинальная фоновая мелодия.');
+    musicMaster=audioCtx.createGain();musicMaster.gain.value=0.85;musicMaster.connect(audioCtx.destination);musicStep=0;playAmbientBar();musicTimer=setInterval(playAmbientBar,4600);
+    setMusicButtons(true);toast('Музыка включена. Проверь громкость устройства и вкладки.');
   }catch(e){toast('Не удалось запустить музыку. Проверь настройки звука браузера.')}
 }
-function bind(){ $$('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));$$('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));$('#mobileMenu').onclick=()=>$('#sidebar').classList.toggle('open');$('#musicToggle').onclick=toggleMusic;$('#profileShortcut').onclick=()=>go('profile');$('#inboxShortcut').onclick=()=>go('profile');$('#steamTop').onclick=connectSteamProfile;$('#skinSteam').onclick=()=>modal('◉','Вход Steam ещё не подключён','Сохранение публичной ссылки на профиль не является авторизацией. Чтобы защищённый скин-чейнджер использовал Steam-вход, нужен серверный Steam OpenID с проверкой ответа. Никогда не вводи пароль Steam на этом сайте.');$('#steamProfileAction').onclick=connectSteamProfile;$('#demoWardrobe').onclick=()=>{S.demoWardrobe=true;skinGate();toast('Открыт локальный предпросмотр. Это не вход через Steam.')};
+function bind(){ $$('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));$$('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));$('#mobileMenu').onclick=()=>$('#sidebar').classList.toggle('open');$('#musicToggle').onclick=toggleMusic;$('#heroMusicToggle').onclick=toggleMusic;$('#heroMusicToggle').onclick=toggleMusic;$('#profileShortcut').onclick=()=>go('profile');$('#inboxShortcut').onclick=()=>go('profile');$('#steamTop').onclick=connectSteamProfile;$('#skinSteam').onclick=()=>modal('◉','Вход Steam ещё не подключён','Сохранение публичной ссылки на профиль не является авторизацией. Чтобы защищённый скин-чейнджер использовал Steam-вход, нужен серверный Steam OpenID с проверкой ответа. Никогда не вводи пароль Steam на этом сайте.');$('#steamProfileAction').onclick=connectSteamProfile;$('#demoWardrobe').onclick=()=>{S.demoWardrobe=true;skinGate();toast('Открыт локальный предпросмотр. Это не вход через Steam.')};
 $('#resetSkin').onclick=()=>{S.selected=null;$('#weaponArt').textContent='AK';$('#weaponArt').style.color='';$('#weaponArt').style.background='';$('#previewName').textContent='Не выбран';$('#previewMeta').textContent='Выбери скин из каталога';renderSkins()};['skinSearch','skinType','skinRarity'].forEach(id=>$( '#'+id).addEventListener(id==='skinSearch'?'input':'change',renderSkins));
 $('#mapSearch').addEventListener('input',filterMaps);$$('#mapFilters button').forEach(b=>b.onclick=()=>{$$('#mapFilters button').forEach(x=>x.classList.toggle('active',x===b));filterMaps()});
 $$('[data-favorite]').forEach(b=>b.onclick=()=>{const n=b.dataset.favorite;S.favorites=S.favorites.includes(n)?S.favorites.filter(x=>x!==n):S.favorites.concat(n);save();balance();toast(S.favorites.includes(n)?'Добавлено в избранное.':'Удалено из избранного.')});
