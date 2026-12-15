@@ -27,3 +27,10 @@
 @keyframes caseSpin{0%{transform:rotate(0) scale(.82);filter:brightness(.8)}45%{transform:rotate(180deg) scale(1.14);filter:brightness(1.7)}100%{transform:rotate(720deg) scale(1);filter:brightness(1.15)}}
 @keyframes caseRing{0%{transform:scale(.3);opacity:0}35%{opacity:1}100%{transform:scale(1.55);opacity:0}}
 @media(max-width:620px){.music-btn{padding:7px 8px;font-size:14px}.music-btn span{display:none}.top-actions{gap:6px}}
+
+.music-hero{border-color:#78927b;color:#d8eadb;background:#203126}
+.music-btn{min-width:128px;justify-content:center}
+.music-btn.playing,.music-hero.playing{background:#314f37;border-color:#9fcba5;color:#f1fff2;box-shadow:0 0 22px #9fd1a33a}
+.steam-official-link{display:block;margin-top:13px;color:#b5d7bc;font-size:10px;text-decoration:underline}
+.steam-input-note{display:block;color:#9aa79d;font-size:9px;line-height:1.65;margin:9px 0}
+@media(max-width:620px){.music-hero{width:100%}.hero-buttons .btn{flex:1}.music-btn{min-width:0}}
