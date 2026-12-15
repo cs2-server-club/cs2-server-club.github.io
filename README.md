@@ -37,3 +37,12 @@ Workflow \`.github/workflows/pages.yml\` публикует статически
 - Добавлена более заметная кнопка фоновой музыки в шапке и на главной.
 - Исправлена ошибка скрипта, которая останавливала начальную отрисовку приложения.
 - Steam OpenID пока недоступен без серверной проверки. Ссылка на профиль не является подтверждением авторизации.
+
+
+## Visual refresh
+- Added original anime-style character artwork for privilege cards.
+- Added map-environment screenshots to the map catalogue.
+- Skin previews use abstract finish textures only; no weapon photos are included.
+- Replaced chance-based case odds with a free, guaranteed cosmetic showcase and a rolling-card reveal animation. Each case's reward is shown in advance; there are no money prizes or paid random openings.
+- Reworked click handling through event delegation so navigation, map favorites, shop purchase demos, and case buttons share one reliable handler.
+- Bumped browser storage version once to clear previously stuck demo case timers while retaining profile data.
