@@ -1,12 +1,12 @@
 (()=>{'use strict';
-const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s)),KEY='cs2server-state-v4',LEGACY_KEY='cs2server-state-v3';
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s)),KEY='cs2server-state-v5',LEGACY_KEY='cs2server-state-v4';
 const S={balance:120,favorites:[],items:[],history:[],messages:[{id:1,title:'Система',text:'Добро пожаловать в CS2 SERVER! Это демонстрационный профиль.',date:'Сегодня',unread:true},{id:2,title:'Обновления',text:'Новые карты и режимы скоро появятся в каталоге.',date:'Сегодня',unread:true}],cooldowns:{},purchases:[],currentPrivilege:'Bronze',steamProfile:'',theme:'auto',snow:true,sound:false,demoWardrobe:false,selected:null};
 const skins=[{id:'ak-redline',name:'AK-47 | Redline',weapon:'AK',type:'rifle',rarity:'classified',wear:'Field-Tested',color:'linear-gradient(135deg,#232a30,#8b3231 52%,#1b2328)'},{id:'m4-printstream',name:'M4A1-S | Printstream',weapon:'M4',type:'rifle',rarity:'covert',wear:'Minimal Wear',color:'linear-gradient(135deg,#d6d7d3,#69757b 55%,#252d32)'},{id:'awp-asiimov',name:'AWP | Asiimov',weapon:'AWP',type:'sniper',rarity:'covert',wear:'Field-Tested',color:'linear-gradient(135deg,#f0eee2,#e78a39 50%,#242c37)'},{id:'glock-vogue',name:'Glock-18 | Vogue',weapon:'G',type:'pistol',rarity:'classified',wear:'Minimal Wear',color:'linear-gradient(135deg,#31233c,#d779a8 52%,#24233a)'},{id:'usp-kill',name:'USP-S | Kill Confirmed',weapon:'USP',type:'pistol',rarity:'covert',wear:'Field-Tested',color:'linear-gradient(135deg,#22343a,#b34a4c 58%,#20252a)'},{id:'ak-ice',name:'AK-47 | Ice Coaled',weapon:'AK',type:'rifle',rarity:'rare',wear:'Factory New',color:'linear-gradient(135deg,#9fe5dc,#398b91 50%,#334f70)'}];
 function load(){
   try{
     const current=localStorage.getItem(KEY);
     const migrated=!current;
-    const raw=current||localStorage.getItem(LEGACY_KEY)||localStorage.getItem('cs2server-state-v2')||localStorage.getItem('cs2server-state-v1')||'{}';
+    const raw=current||localStorage.getItem(LEGACY_KEY)||localStorage.getItem('cs2server-state-v3')||localStorage.getItem('cs2server-state-v2')||localStorage.getItem('cs2server-state-v1')||'{}';
     const x=JSON.parse(raw);
     if(Number.isFinite(x.balance))S.balance=Math.max(0,x.balance);
     if(Array.isArray(x.favorites))S.favorites=x.favorites;
@@ -20,7 +20,7 @@ function load(){
     if(typeof x.snow==='boolean')S.snow=x.snow;
     if(typeof x.sound==='boolean')S.sound=x.sound;
     S.cooldowns=migrated?{}:(x.cooldowns&&typeof x.cooldowns==='object'?x.cooldowns:{});
-    if(migrated)save();
+    if(migrated){if(!Number.isFinite(x.balance)||x.balance===120)S.balance=2500;save();}
   }catch(e){console.warn('Saved demo data unavailable',e);S.cooldowns={};}
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify({balance:S.balance,favorites:S.favorites,items:S.items,history:S.history,messages:S.messages,cooldowns:S.cooldowns,purchases:S.purchases,currentPrivilege:S.currentPrivilege,steamProfile:S.steamProfile,theme:S.theme,snow:S.snow,sound:S.sound}))}catch(e){toast('Не удалось сохранить данные в браузере.')}}
@@ -215,6 +215,21 @@ function bind(){
     if(caseButton){openCase(caseButton.dataset.case);return}
     if(event.target.closest('#modalClose')||event.target.closest('#modalOk')){closeModal();return}
     if(event.target===$('#modal')){closeModal();return}
+  });
+  // Explicit button handlers: keep store and free cases reliable on touch devices too.
+  $('.buy').forEach(button=>{
+    button.type='button';
+    button.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();
+      buyPrivilege(button.dataset.product,Number(button.dataset.price));
+    });
+  });
+  $('.open-case').forEach(button=>{
+    button.type='button';
+    button.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();
+      openCase(button.dataset.case);
+    });
   });
   listen('#resetSkin','click',()=>{S.selected=null;$('#weaponArt').textContent='AK';$('#weaponArt').style.color='';$('#weaponArt').style.background='';$('#previewName').textContent='Не выбран';$('#previewMeta').textContent='Выбери текстуру из каталога';renderSkins()});
   listen('#skinSearch','input',renderSkins);listen('#skinType','change',renderSkins);listen('#skinRarity','change',renderSkins);
