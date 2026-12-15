@@ -1,12 +1,12 @@
 (()=>{'use strict';
-const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s)),KEY='cs2server-state-v3',LEGACY_KEY='cs2server-state-v2';
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s)),KEY='cs2server-state-v4',LEGACY_KEY='cs2server-state-v3';
 const S={balance:120,favorites:[],items:[],history:[],messages:[{id:1,title:'Система',text:'Добро пожаловать в CS2 SERVER! Это демонстрационный профиль.',date:'Сегодня',unread:true},{id:2,title:'Обновления',text:'Новые карты и режимы скоро появятся в каталоге.',date:'Сегодня',unread:true}],cooldowns:{},purchases:[],currentPrivilege:'Bronze',steamProfile:'',theme:'auto',snow:true,sound:false,demoWardrobe:false,selected:null};
 const skins=[{id:'ak-redline',name:'AK-47 | Redline',weapon:'AK',type:'rifle',rarity:'classified',wear:'Field-Tested',color:'linear-gradient(135deg,#232a30,#8b3231 52%,#1b2328)'},{id:'m4-printstream',name:'M4A1-S | Printstream',weapon:'M4',type:'rifle',rarity:'covert',wear:'Minimal Wear',color:'linear-gradient(135deg,#d6d7d3,#69757b 55%,#252d32)'},{id:'awp-asiimov',name:'AWP | Asiimov',weapon:'AWP',type:'sniper',rarity:'covert',wear:'Field-Tested',color:'linear-gradient(135deg,#f0eee2,#e78a39 50%,#242c37)'},{id:'glock-vogue',name:'Glock-18 | Vogue',weapon:'G',type:'pistol',rarity:'classified',wear:'Minimal Wear',color:'linear-gradient(135deg,#31233c,#d779a8 52%,#24233a)'},{id:'usp-kill',name:'USP-S | Kill Confirmed',weapon:'USP',type:'pistol',rarity:'covert',wear:'Field-Tested',color:'linear-gradient(135deg,#22343a,#b34a4c 58%,#20252a)'},{id:'ak-ice',name:'AK-47 | Ice Coaled',weapon:'AK',type:'rifle',rarity:'rare',wear:'Factory New',color:'linear-gradient(135deg,#9fe5dc,#398b91 50%,#334f70)'}];
 function load(){
   try{
     const current=localStorage.getItem(KEY);
     const migrated=!current;
-    const raw=current||localStorage.getItem(LEGACY_KEY)||localStorage.getItem('cs2server-state-v1')||'{}';
+    const raw=current||localStorage.getItem(LEGACY_KEY)||localStorage.getItem('cs2server-state-v2')||localStorage.getItem('cs2server-state-v1')||'{}';
     const x=JSON.parse(raw);
     if(Number.isFinite(x.balance))S.balance=Math.max(0,x.balance);
     if(Array.isArray(x.favorites))S.favorites=x.favorites;
@@ -57,7 +57,14 @@ function renderCollection(){const h=$('#collection');h.innerHTML='';if(!S.items.
 function filterMaps(){const q=$('#mapSearch').value.toLowerCase().trim(),f=$('#mapFilters .active')?.dataset.filter||'all';let n=0;$$('.map-card').forEach(c=>{const ok=(c.dataset.search+' '+c.innerText).toLowerCase().includes(q)&&(f==='all'||c.dataset.category===f);c.classList.toggle('hidden',!ok);if(ok)n++});$('#mapsEmpty').classList.toggle('hidden',n!==0)}
 function skinGate(){$('#skinGate').classList.toggle('hidden',S.demoWardrobe);$('#skinDemo').classList.toggle('hidden',!S.demoWardrobe);if(S.demoWardrobe)renderSkins()}
 function renderSkins(){const q=$('#skinSearch').value.toLowerCase(),t=$('#skinType').value,r=$('#skinRarity').value,host=$('#skinGrid');host.innerHTML='';skins.filter(s=>(s.name.toLowerCase().includes(q)||s.weapon.toLowerCase().includes(q))&&(t==='all'||s.type===t)&&(r==='all'||s.rarity===r)).forEach(s=>{const b=document.createElement('button');b.className='skin-item'+(S.selected===s.id?' selected':'');const sw=document.createElement('div');sw.className='swatch';sw.style.background=s.color;sw.textContent=s.weapon;const name=document.createElement('b');name.textContent=s.name;const meta=document.createElement('small');meta.textContent=s.wear+' · '+s.rarity.toUpperCase();b.append(sw,name,meta);b.onclick=()=>{S.selected=s.id;renderSkins();$('#weaponArt').textContent=s.weapon;$('#weaponArt').style.background=s.color;$('#weaponArt').style.webkitBackgroundClip='text';$('#weaponArt').style.color='transparent';$('#previewName').textContent=s.name;$('#previewMeta').textContent=s.wear+' · '+s.rarity.toUpperCase()};host.append(b)});if(!host.childElementCount)host.innerHTML='<p class="hint">Скины не найдены.</p>'}
-function renderCases(){renderHistory();$$('.open-case').forEach(b=>{const blocked=(S.cooldowns[b.dataset.case]||0)>Date.now();b.disabled=blocked;b.textContent=blocked?'Уже открыт':'Открыть бесплатно ↗'})}
+function renderCases(){
+  renderHistory();
+  $$('.open-case').forEach(button=>{
+    const blocked=Number(S.cooldowns[button.dataset.case]||0)>Date.now();
+    button.disabled=blocked;
+    button.textContent=blocked?'Уже открыто':'Открыть бесплатно ↗';
+  });
+}
 function timers(){
   ['case1','case2'].forEach(id=>{
     const end=Number(S.cooldowns[id]||0),left=end-Date.now(),label=$('#timer-'+id),btn=$('.open-case[data-case="'+id+'"]');
@@ -67,37 +74,55 @@ function timers(){
   });
 }
 function renderHistory(){const h=$('#caseHistory');h.innerHTML='';if(!S.history.length){h.textContent='Здесь появится история твоих открытий.';return}S.history.slice(0,8).forEach(x=>{const r=document.createElement('div');r.className='history-row';const ic=document.createElement('span');ic.textContent='✦';const d=document.createElement('div');const b=document.createElement('b');b.textContent=x.caseName+' — '+x.reward;const sm=document.createElement('small');sm.textContent=x.detail;d.append(b,sm);const t=document.createElement('time');t.textContent=x.date;r.append(ic,d,t);h.append(r)})}
-function choose(id){
-  const x=Math.random()*100;
-  if(id==='case1'){
-    if(x<60)return{name:'Базовый косметический предмет',detail:'Случайный визуальный предмет · DEMO',rarity:'Обычный'};
-    if(x<85)return{name:'Редкий косметический предмет',detail:'Косметическая награда · DEMO',rarity:'Редкий'};
-    if(x<95)return{name:'Особый косметический скин',detail:'Косметическая награда · DEMO',rarity:'Особый'};
-    if(x<99)return{name:'Косметический нож',detail:'Только визуальная награда · DEMO',rarity:'Коллекционный'};
-    return{name:'Декоративная модель',detail:'Визуальная награда · DEMO',rarity:'Коллекционный'};
+const CASE_REWARDS={
+  case1:{name:'Frostline Pattern',detail:'Бесплатная текстура оформления профиля',rarity:'Косметическая'},
+  case2:{name:'Aurora Finish',detail:'Бесплатная текстура оформления профиля',rarity:'Косметическая'}
+};
+const REEL_PATTERNS=[
+  ['Frostline Pattern','linear-gradient(135deg,#b7d9e8,#536e94,#eaf4f7)'],
+  ['Aurora Finish','linear-gradient(135deg,#7ab5b0,#473d89,#c6b0eb)'],
+  ['Silver Grid','linear-gradient(135deg,#b9c0c9,#505861,#eef1f5)'],
+  ['Winter Glow','linear-gradient(135deg,#b8e2dd,#5e93a2,#e3f2ed)'],
+  ['Night Pixel','linear-gradient(135deg,#252c45,#6d4c8f,#a9b6d9)']
+];
+function buildCaseReel(caseId,reward){
+  const host=$('#roll-'+caseId),viewport=$('#roll-window-'+caseId),track=$('#roll-track-'+caseId);
+  if(!host||!viewport||!track)return;
+  host.classList.remove('hidden');track.innerHTML='';track.style.transition='none';track.style.transform='translateX(0)';
+  const finalIndex=17;
+  for(let i=0;i<22;i++){
+    const entry=i===finalIndex?[reward.name,'linear-gradient(135deg,#d4e9f0,#577f9c,#f4f8ff)']:REEL_PATTERNS[(i*3+caseId.length)%REEL_PATTERNS.length];
+    const card=document.createElement('div');card.className='reel-item'+(i===finalIndex?' reel-winner':'');
+    const swatch=document.createElement('div');swatch.className='reel-swatch';swatch.style.background=entry[1];
+    const name=document.createElement('b');name.textContent=entry[0];
+    card.append(swatch,name);track.append(card);
   }
-  if(x<45)return{name:'Без награды',detail:'В этот раз ничего не выпало',rarity:'—'};
-  if(x<80)return{name:'Обычный скин',detail:'Косметический предмет · DEMO',rarity:'Обычный'};
-  if(x<92)return{name:'Редкий скин',detail:'Косметический предмет · DEMO',rarity:'Редкий'};
-  if(x<98)return{name:'Косметический нож',detail:'Визуальный предмет · DEMO',rarity:'Особый'};
-  return{name:'Декоративная модель',detail:'Визуальный предмет · DEMO',rarity:'Коллекционный'};
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const target=track.children[finalIndex];
+    if(!target)return;
+    const offset=Math.max(0,target.offsetLeft+target.offsetWidth/2-viewport.clientWidth/2);
+    track.style.transition='transform 3.25s cubic-bezier(.10,.78,.12,1)';
+    track.style.transform='translateX(-'+offset+'px)';
+  }));
 }
 function openCase(id){
-  const btn=$('.open-case[data-case="'+id+'"]'),card=btn?btn.closest('.case-card'):null;
-  if((S.cooldowns[id]||0)>Date.now()||(btn&&btn.dataset.opening==='1')){toast('Кейс пока недоступен.');return}
-  if(btn){btn.disabled=true;btn.dataset.opening='1';btn.textContent='Открываем...'}
+  const button=$('.open-case[data-case="'+id+'"]'),card=button?button.closest('.case-card'):null;
+  if(!CASE_REWARDS[id])return;
+  if((S.cooldowns[id]||0)>Date.now()||(button&&button.dataset.opening==='1')){toast('Кейс пока недоступен.');return}
+  if(button){button.disabled=true;button.dataset.opening='1';button.textContent='Прокрутка карточек…'}
   if(card)card.classList.add('opening');
-  S.cooldowns[id]=Date.now()+(id==='case1'?24:48)*36e5;
-  const reward=choose(id),caseName=id==='case1'?'Daily Supply':'Weekly Cache';
-  save();timers();
+  const reward=CASE_REWARDS[id],caseName=id==='case1'?'Daily Supply':'Weekly Cache';
+  const cooldown=(id==='case1'?24:48)*36e5;
+  S.cooldowns[id]=Date.now()+cooldown;
+  save();timers();buildCaseReel(id,reward);
   window.setTimeout(()=>{
     if(card)card.classList.remove('opening');
-    if(btn)delete btn.dataset.opening;
-    if(reward.name!=='Без награды')S.items.push({name:reward.name,rarity:reward.rarity});
+    if(button){delete button.dataset.opening;button.textContent='Уже открыто'}
+    if(!S.items.some(item=>item.name===reward.name))S.items.push({name:reward.name,rarity:reward.rarity});
     S.history.unshift({caseName,reward:reward.name,detail:reward.detail,date:new Date().toLocaleString('ru-RU')});
     S.history=S.history.slice(0,12);save();balance();renderCollection();renderCases();timers();profile();
-    modal(reward.name==='Без награды'?'◌':'✦',reward.name==='Без награды'?'В этот раз без дропа':'Твой дроп!',reward.name==='Без награды'?'Попробуй снова после завершения таймера.':'Награда добавлена в демо-коллекцию.','<b>'+escapeHtml(reward.name)+'</b><small>'+escapeHtml(reward.detail)+'</small>');
-  },1650);
+    modal('✦','Демо-награда открыта','Награда заранее указана в карточке кейса. Это бесплатный косметический предмет без денежной стоимости.','<b>'+escapeHtml(reward.name)+'</b><small>'+escapeHtml(reward.detail)+'</small>');
+  },3400);
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function buyPrivilege(name,price){
@@ -164,12 +189,41 @@ async function toggleMusic(){
     setMusicButtons(true);toast('Музыка включена. Проверь громкость устройства и вкладки.');
   }catch(e){toast('Не удалось запустить музыку. Проверь настройки звука браузера.')}
 }
-function bind(){ $$('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));$$('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));$('#mobileMenu').onclick=()=>$('#sidebar').classList.toggle('open');$('#musicToggle').onclick=toggleMusic;$('#heroMusicToggle').onclick=toggleMusic;$('#heroMusicToggle').onclick=toggleMusic;$('#profileShortcut').onclick=()=>go('profile');$('#inboxShortcut').onclick=()=>go('profile');$('#steamTop').onclick=connectSteamProfile;$('#skinSteam').onclick=()=>modal('◉','Вход Steam ещё не подключён','Сохранение публичной ссылки на профиль не является авторизацией. Чтобы защищённый скин-чейнджер использовал Steam-вход, нужен серверный Steam OpenID с проверкой ответа. Никогда не вводи пароль Steam на этом сайте.');$('#steamProfileAction').onclick=connectSteamProfile;$('#demoWardrobe').onclick=()=>{S.demoWardrobe=true;skinGate();toast('Открыт локальный предпросмотр. Это не вход через Steam.')};
-$('#resetSkin').onclick=()=>{S.selected=null;$('#weaponArt').textContent='AK';$('#weaponArt').style.color='';$('#weaponArt').style.background='';$('#previewName').textContent='Не выбран';$('#previewMeta').textContent='Выбери скин из каталога';renderSkins()};['skinSearch','skinType','skinRarity'].forEach(id=>$( '#'+id).addEventListener(id==='skinSearch'?'input':'change',renderSkins));
-$('#mapSearch').addEventListener('input',filterMaps);$$('#mapFilters button').forEach(b=>b.onclick=()=>{$$('#mapFilters button').forEach(x=>x.classList.toggle('active',x===b));filterMaps()});
-$$('[data-favorite]').forEach(b=>b.onclick=()=>{const n=b.dataset.favorite;S.favorites=S.favorites.includes(n)?S.favorites.filter(x=>x!==n):S.favorites.concat(n);save();balance();toast(S.favorites.includes(n)?'Добавлено в избранное.':'Удалено из избранного.')});
-$$('[data-map]').forEach(b=>b.onclick=()=>{const n=b.dataset.map;const descriptions={'Winter Mirage':'Зимнее визуальное оформление классической локации Mirage. Подробности и файлы карты будут добавлены после проверки.','Bunnyhop':'Тренировочная карта для практики передвижения и прыжков. Файлы и серверная поддержка появятся позже.','Random Cheats':'Название идеи пользовательской карты/режима. Это не чит-программа и не инструмент для вмешательства в игру.'};modal('▦',n,descriptions[n])});
-$$('.buy').forEach(b=>b.onclick=()=>buyPrivilege(b.dataset.product,Number(b.dataset.price)));
-$$$('.open-case').forEach(b=>b.onclick=()=>openCase(b.dataset.case));$('#themeSelect').onchange=e=>{S.theme=e.target.value;save();applyTheme();toast('Настройки темы сохранены.')};$('#snowToggle').onchange=e=>{S.snow=e.target.checked;save();snow()};$('#soundToggle').onchange=e=>{S.sound=e.target.checked;save()};$('#modalClose').onclick=closeModal;$('#modalOk').onclick=closeModal;$('#modal').onclick=e=>{if(e.target===$('#modal'))closeModal()};document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();$('#sidebar').classList.remove('open')}})}
+function bind(){
+  const listen=(selector,eventName,handler)=>{const element=$(selector);if(element)element.addEventListener(eventName,handler)};
+  document.addEventListener('click',event=>{
+    const pageButton=event.target.closest('[data-page]');
+    if(pageButton){event.preventDefault();go(pageButton.dataset.page);return}
+    const goButton=event.target.closest('[data-go]');
+    if(goButton){event.preventDefault();go(goButton.dataset.go);return}
+    if(event.target.closest('#mobileMenu')){$('#sidebar').classList.toggle('open');return}
+    if(event.target.closest('#profileShortcut')||event.target.closest('#inboxShortcut')){go('profile');return}
+    if(event.target.closest('#musicToggle')||event.target.closest('#heroMusicToggle')){toggleMusic();return}
+    if(event.target.closest('#steamTop')||event.target.closest('#steamProfileAction')){connectSteamProfile();return}
+    if(event.target.closest('#skinSteam')){modal('◉','Вход Steam пока не подключён','Для настоящей авторизации нужна серверная проверка Steam OpenID. На статическом GitHub Pages вход не может быть подтверждён. Используй гостевой режим; пароль Steam здесь вводить нельзя.');return}
+    if(event.target.closest('#demoWardrobe')){S.demoWardrobe=true;skinGate();toast('Открыт гостевой предпросмотр.');return}
+    if(event.target.closest('#resetSkin')){S.selected=null;$('#weaponArt').textContent='AK';$('#weaponArt').style.color='';$('#weaponArt').style.background='';$('#previewName').textContent='Не выбран';$('#previewMeta').textContent='Выбери текстуру из каталога';renderSkins();return}
+    const filter=event.target.closest('#mapFilters button');
+    if(filter){$$('#mapFilters button').forEach(x=>x.classList.toggle('active',x===filter));filterMaps();return}
+    const favorite=event.target.closest('[data-favorite]');
+    if(favorite){const name=favorite.dataset.favorite;S.favorites=S.favorites.includes(name)?S.favorites.filter(x=>x!==name):S.favorites.concat(name);save();balance();toast(S.favorites.includes(name)?'Добавлено в избранное.':'Удалено из избранного.');return}
+    const map=event.target.closest('[data-map]');
+    if(map){const name=map.dataset.map;const descriptions={'Winter Mirage':'Зимняя версия окружения Mirage. Скриншот в карточке показывает атмосферу карты.','Bunnyhop':'Тренировочная трасса с платформами для режима Bunnyhop.','Random Cheats':'Название идеи пользовательской карты/режима из каталога. Это только название карты, не чит-программа.'};modal('▦',name,descriptions[name]||'Описание скоро появится.');return}
+    const product=event.target.closest('.buy');
+    if(product){buyPrivilege(product.dataset.product,Number(product.dataset.price));return}
+    const caseButton=event.target.closest('.open-case');
+    if(caseButton){openCase(caseButton.dataset.case);return}
+    if(event.target.closest('#modalClose')||event.target.closest('#modalOk')){closeModal();return}
+    if(event.target===$('#modal')){closeModal();return}
+  });
+  listen('#resetSkin','click',()=>{S.selected=null;$('#weaponArt').textContent='AK';$('#weaponArt').style.color='';$('#weaponArt').style.background='';$('#previewName').textContent='Не выбран';$('#previewMeta').textContent='Выбери текстуру из каталога';renderSkins()});
+  listen('#skinSearch','input',renderSkins);listen('#skinType','change',renderSkins);listen('#skinRarity','change',renderSkins);
+  listen('#mapSearch','input',filterMaps);
+  listen('#themeSelect','change',event=>{S.theme=event.target.value;save();applyTheme();toast('Настройки темы сохранены.')});
+  listen('#snowToggle','change',event=>{S.snow=event.target.checked;save();snow()});
+  listen('#soundToggle','change',event=>{S.sound=event.target.checked;save()});
+  listen('#modalClose','click',closeModal);listen('#modalOk','click',closeModal);
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeModal();$('#sidebar').classList.remove('open')}});
+}
 function init(){load();bind();applyTheme();balance();profile();renderCases();timers();setInterval(()=>{timers();if(S.theme==='auto')applyTheme()},1000);window.addEventListener('focus',timers)}
 init()})();
