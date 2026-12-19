@@ -1,6 +1,7 @@
 (()=>{'use strict';
-const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s)),KEY='cs2server-state-v5',LEGACY_KEY='cs2server-state-v4';
-const S={balance:120,favorites:[],items:[],history:[],messages:[{id:1,title:'Система',text:'Добро пожаловать в CS2 SERVER! Это демонстрационный профиль.',date:'Сегодня',unread:true},{id:2,title:'Обновления',text:'Новые карты и режимы скоро появятся в каталоге.',date:'Сегодня',unread:true}],cooldowns:{},purchases:[],currentPrivilege:'Bronze',steamProfile:'',theme:'auto',snow:true,sound:false,demoWardrobe:false,selected:null};
+const $=s=>document.querySelector(s),$=s=>Array.from(document.querySelectorAll(s)),KEY='cs2server-state-v5',LEGACY_KEY='cs2server-state-v4';
+const STEAM_AUTH_URL='https://SET-WORKER-URL.workers.dev',STEAM_TOKEN_KEY='cs2server-steam-session';
+const S={balance:120,favorites:[],items:[],history:[],messages:[{id:1,title:'Система',text:'Добро пожаловать в CS2 SERVER! Это демонстрационный профиль.',date:'Сегодня',unread:true},{id:2,title:'Обновления',text:'Новые карты и режимы скоро появятся в каталоге.',date:'Сегодня',unread:true}],cooldowns:{},purchases:[],currentPrivilege:'Bronze',steamProfile:'',steamId:'',theme:'auto',snow:true,sound:false,demoWardrobe:false,selected:null};
 const skins=[{id:'ak-redline',name:'AK-47 | Redline',weapon:'AK',type:'rifle',rarity:'classified',wear:'Field-Tested',color:'linear-gradient(135deg,#232a30,#8b3231 52%,#1b2328)'},{id:'m4-printstream',name:'M4A1-S | Printstream',weapon:'M4',type:'rifle',rarity:'covert',wear:'Minimal Wear',color:'linear-gradient(135deg,#d6d7d3,#69757b 55%,#252d32)'},{id:'awp-asiimov',name:'AWP | Asiimov',weapon:'AWP',type:'sniper',rarity:'covert',wear:'Field-Tested',color:'linear-gradient(135deg,#f0eee2,#e78a39 50%,#242c37)'},{id:'glock-vogue',name:'Glock-18 | Vogue',weapon:'G',type:'pistol',rarity:'classified',wear:'Minimal Wear',color:'linear-gradient(135deg,#31233c,#d779a8 52%,#24233a)'},{id:'usp-kill',name:'USP-S | Kill Confirmed',weapon:'USP',type:'pistol',rarity:'covert',wear:'Field-Tested',color:'linear-gradient(135deg,#22343a,#b34a4c 58%,#20252a)'},{id:'ak-ice',name:'AK-47 | Ice Coaled',weapon:'AK',type:'rifle',rarity:'rare',wear:'Factory New',color:'linear-gradient(135deg,#9fe5dc,#398b91 50%,#334f70)'}];
 function load(){
   try{
@@ -38,14 +39,14 @@ function balance(){
   $('#profileFavCount').textContent=S.favorites.length;
   $('#profileItemCount').textContent=S.items.length;
   $('#profileRoleLabel').textContent=(S.currentPrivilege||'Bronze').toUpperCase()+' MEMBER · DEMO';
-  const top=$('#steamTop');if(top)top.innerHTML='◉ <span>'+(S.steamProfile?'Steam: ссылка сохранена':'Вход Steam · скоро')+'</span>';
+  const top=$('#steamTop');if(top)top.innerHTML='◉ <span>'+(S.steamId?'Steam: подключён':'Войти через Steam')+'</span>';
   $$('[data-favorite]').forEach(b=>{const on=S.favorites.includes(b.dataset.favorite);b.classList.toggle('active',on);b.textContent=on?'♥':'♡'});
 }
 function profile(){
   balance();renderInbox();renderCollection();renderPrivilegeCollection();
   $('#notifyDot').style.display=S.messages.some(x=>x.unread)?'block':'none';
   $('#themeSelect').value=S.theme;$('#snowToggle').checked=S.snow;$('#soundToggle').checked=S.sound;
-  $('#steamAccountStatus').textContent=S.steamProfile?'Публичная ссылка Steam добавлена (не подтверждена)':'Steam: не привязан';
+  $('#steamAccountStatus').textContent=S.steamId?'Steam ID: '+S.steamId+' · аккаунт подтверждён':'Steam: не привязан';
 }
 function renderPrivilegeCollection(){
   const host=$('#privilegeCollection');if(!host)return;host.innerHTML='';
@@ -137,20 +138,19 @@ function buyPrivilege(name,price){
   const note=name==='Разбан'?'Создана только демонстрационная заявка. Настоящий бан не снимается.':(name==='Admin'?'Это только отметка в демо-профиле и не даёт реальных прав администратора.':'Привилегия добавлена в локальный демо-профиль.');
   modal('✓','Покупка в демо выполнена',name+' добавлена. Списано '+price+' ₽ виртуального демо-баланса. '+note);
 }
+async function verifySteamSession(){
+  const token=localStorage.getItem(STEAM_TOKEN_KEY);if(!token)return;
+  if(STEAM_AUTH_URL.includes('SET-WORKER-URL'))return;
+  try{const r=await fetch(STEAM_AUTH_URL+'/api/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const x=await r.json();if(x.authenticated&&/^\\d{17}$/.test(x.steamId)){S.steamId=x.steamId;profile()}else{localStorage.removeItem(STEAM_TOKEN_KEY);S.steamId='';profile()}}catch(e){console.warn('Steam session check failed',e)}
+}
+function handleSteamCallback(){
+  const m=location.hash.match(/(?:^|&)steam_token=([^&]+)/);
+  if(m){try{localStorage.setItem(STEAM_TOKEN_KEY,decodeURIComponent(m[1]))}catch(e){}history.replaceState(null,'',location.pathname+location.search);verifySteamSession()}
+}
 function connectSteamProfile(){
-  modal('◉','Вход через Steam пока не подключён',
-    'Эта версия работает на статическом GitHub Pages и не имеет сервера для проверки Steam OpenID. Поэтому настоящий вход и регистрация через Steam пока недоступны. Пароль и код Steam здесь вводить нельзя.',
-    '<p class="steam-input-note">Пока можно пользоваться гостевым режимом. При желании добавь ссылку на публичный Steam-профиль — она будет только отображаться, но не подтвердит владение аккаунтом.</p><label class="steam-input-label" for="steamProfileInput">ПУБЛИЧНАЯ ССЫЛКА STEAM</label><input id="steamProfileInput" class="steam-profile-input" type="url" placeholder="https://steamcommunity.com/id/..." value="'+escapeHtml(S.steamProfile)+'"><button id="steamProfileSave" class="btn primary steam-save">Сохранить ссылку</button><a class="steam-official-link" href="https://steamcommunity.com/login/home/" target="_blank" rel="noopener">Открыть официальный Steam</a>');
-  $('#steamProfileSave').onclick=()=>{
-    const raw=$('#steamProfileInput').value.trim();let u;
-    try{u=new URL(raw)}catch(e){toast('Введи корректную ссылку Steam.');return}
-    const host=['steamcommunity.com','www.steamcommunity.com'].includes(u.hostname.toLowerCase());
-    const parts=u.pathname.split('/').filter(Boolean);
-    const validPath=parts.length===2&&((parts[0]==='id'&&parts[1].length>0)||(parts[0]==='profiles'&&parts[1].length===17&&Array.from(parts[1]).every(ch=>ch>='0'&&ch<='9')));
-    if(u.protocol!=='https:'||!host||!validPath){toast('Подойдёт steamcommunity.com/id/... или /profiles/17 цифр.');return}
-    S.steamProfile='https://steamcommunity.com'+u.pathname.replace(/\/$/,'');
-    save();profile();closeModal();toast('Ссылка сохранена локально. Steam-вход не подтверждён.');
-  };
+  if(S.steamId){modal('✓','Steam подключён','Твой аккаунт Steam подтверждён. Steam ID: '+S.steamId+'. Баланс и предметы сайта пока остаются локальным демо.');return}
+  if(STEAM_AUTH_URL.includes('SET-WORKER-URL')){modal('◉','Остался шаг настройки','Worker подготовлен в репозитории. После публикации Cloudflare Worker вставь его адрес в константу STEAM_AUTH_URL в app.js. Не вводи пароль Steam на этом сайте.');return}
+  location.href=STEAM_AUTH_URL+'/auth/steam';
 }
 let audioCtx=null,musicMaster=null,musicTimer=null,musicStep=0;
 const musicChords=[[130.81,164.81,196.00],[110.00,130.81,164.81],[98.00,123.47,146.83],[116.54,146.83,174.61]];
@@ -200,7 +200,7 @@ function bind(){
     if(event.target.closest('#profileShortcut')||event.target.closest('#inboxShortcut')){go('profile');return}
     if(event.target.closest('#musicToggle')||event.target.closest('#heroMusicToggle')){toggleMusic();return}
     if(event.target.closest('#steamTop')||event.target.closest('#steamProfileAction')){connectSteamProfile();return}
-    if(event.target.closest('#skinSteam')){modal('◉','Вход Steam пока не подключён','Для настоящей авторизации нужна серверная проверка Steam OpenID. На статическом GitHub Pages вход не может быть подтверждён. Используй гостевой режим; пароль Steam здесь вводить нельзя.');return}
+    if(event.target.closest('#skinSteam')){connectSteamProfile();return}
     if(event.target.closest('#demoWardrobe')){S.demoWardrobe=true;skinGate();toast('Открыт гостевой предпросмотр.');return}
     if(event.target.closest('#resetSkin')){S.selected=null;$('#weaponArt').textContent='AK';$('#weaponArt').style.color='';$('#weaponArt').style.background='';$('#previewName').textContent='Не выбран';$('#previewMeta').textContent='Выбери текстуру из каталога';renderSkins();return}
     const filter=event.target.closest('#mapFilters button');
@@ -240,5 +240,5 @@ function bind(){
   listen('#modalClose','click',closeModal);listen('#modalOk','click',closeModal);
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeModal();$('#sidebar').classList.remove('open')}});
 }
-function init(){load();bind();applyTheme();balance();profile();renderCases();timers();setInterval(()=>{timers();if(S.theme==='auto')applyTheme()},1000);window.addEventListener('focus',timers)}
+function init(){load();bind();applyTheme();balance();profile();handleSteamCallback();verifySteamSession();renderCases();timers();setInterval(()=>{timers();if(S.theme==='auto')applyTheme()},1000);window.addEventListener('focus',timers)}
 init()})();
