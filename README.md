@@ -46,3 +46,18 @@ Workflow \`.github/workflows/pages.yml\` публикует статически
 - Replaced chance-based case odds with a free, guaranteed cosmetic showcase and a rolling-card reveal animation. Each case's reward is shown in advance; there are no money prizes or paid random openings.
 - Reworked click handling through event delegation so navigation, map favorites, shop purchase demos, and case buttons share one reliable handler.
 - Bumped browser storage version once to clear previously stuck demo case timers while retaining profile data.
+
+
+## Вход через Steam (Cloudflare Workers)
+
+Авторизация выполняется через официальный Steam OpenID 2.0. Сайт никогда не запрашивает пароль или Steam Guard. Для работы нужен отдельный Cloudflare Worker.
+
+1. В Cloudflare открой **Workers & Pages → Create → Worker**, назови его, например, `cs2-steam-auth`.
+2. Открой редактор Worker, замени стартовый код содержимым файла `cloudflare/steam-auth.js` из этого репозитория и нажми **Deploy**.
+3. В **Settings → Variables and Secrets** добавь:
+   - `SITE_ORIGIN` = `https://cs2-server-club.github.io`
+   - `SESSION_SECRET` = случайная секретная строка минимум 32 символа. Создай её в менеджере паролей; не публикуй в GitHub и не отправляй в чат.
+4. Сохрани переменные и повторно нажми **Deploy**. Скопируй адрес Worker вида `https://имя.аккаунт.workers.dev`.
+5. В `app.js` укажи этот адрес в константе `STEAM_AUTH_URL` вместо значения-заглушки.
+
+После этого кнопка «Войти через Steam» перенаправляет на Steam, а после успешной проверки возвращает на сайт. SteamID подтверждается сервером; демо-баланс и предметы пока остаются локальными данными браузера и не становятся общей учётной записью.
