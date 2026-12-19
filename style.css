@@ -92,7 +92,7 @@
 
 /* Shop artwork: the current WebP is a single 240x252 portrait, not a 3x2 sprite.
    Render the complete image in each privilege card instead of cropping nonexistent panels. */
-.tier-art{position:relative;display:block;width:100%;height:150px;overflow:hidden;border-radius:9px;background-color:#172019;background-image:url('./assets/privilege-characters.svg?v=1');background-repeat:no-repeat;background-size:300% 200%;border:1px solid #ffffff10;}
+.tier-art{position:relative;display:block;width:100%;height:150px;overflow:hidden;border-radius:9px;background-color:#172019;background-image:url('./assets/privilege-characters.svg?v=2');background-repeat:no-repeat;background-size:300% 200%;border:1px solid #ffffff10;}
 .tier-art img{display:none!important;}
 
 
