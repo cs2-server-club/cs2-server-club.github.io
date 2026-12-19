@@ -126,3 +126,23 @@
 @media(max-width:1120px){#page-shop .privileges{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){#page-shop .privileges{grid-template-columns:1fr;gap:12px}#page-shop .privileges article{padding:13px}#page-shop .tier-art{height:190px;flex-basis:190px}#page-shop .privileges p{min-height:0}#page-shop .privileges ul{min-height:0}}
 @media(prefers-reduced-motion:reduce){#page-shop .privileges article,#page-shop .privileges .buy{transition:none}}
+
+
+/* Final shop-card polish: distinct privilege portraits, clean spacing and responsive layout. */
+#page-shop .privileges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#page-shop .privileges article{position:relative;overflow:hidden;isolation:isolate;min-height:100%;padding:15px;background:linear-gradient(155deg,#1b2820 0%,#111813 72%);border:1px solid #354b3a;border-radius:14px}
+#page-shop .privileges article:after{content:"";position:absolute;z-index:-1;right:-55px;top:95px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,#b8dfc015,transparent 68%);pointer-events:none}
+#page-shop .privileges article.featured{border-color:#b69a55;background:linear-gradient(155deg,#342d1c 0%,#1b211a 58%,#111813 100%)}
+#page-shop .tier-art{position:relative;isolation:isolate;height:178px;flex-basis:178px;background-repeat:no-repeat;background-size:300% 200%;background-position:0 0;border-radius:10px}
+#page-shop .tier-art:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#101711a8);pointer-events:none}
+#page-shop .art-unban{background-position:0 0}
+#page-shop .art-bronze{background-position:50% 0}
+#page-shop .art-gold{background-position:100% 0}
+#page-shop .art-diamond{background-position:0 100%}
+#page-shop .art-admin{background-position:50% 100%}
+#page-shop .art-sponsor{background-position:100% 100%}
+#page-shop .privileges h3{margin-top:7px}
+#page-shop .privileges .price{margin-top:8px}
+#page-shop .privileges .buy{margin-top:auto}
+@media(max-width:1120px){#page-shop .privileges{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#page-shop .privileges{grid-template-columns:1fr;gap:13px}#page-shop .tier-art{height:195px;flex-basis:195px}}
