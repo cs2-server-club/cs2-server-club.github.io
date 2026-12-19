@@ -27,6 +27,7 @@ export default {
  async fetch(request,env) {
   const u=new URL(request.url), site=(env.SITE_ORIGIN||"").replace(/\/$/,"");
   if(!site||!env.SESSION_SECRET||env.SESSION_SECRET.length<32) return new Response("Worker setup incomplete: set SITE_ORIGIN and a 32+ character SESSION_SECRET.",{status:503,headers});
+  if(request.method==="OPTIONS") return new Response(null,{status:204,headers:{"access-control-allow-origin":site,"access-control-allow-methods":"GET, OPTIONS","access-control-allow-headers":"Authorization","access-control-max-age":"86400","vary":"Origin"}});
   if(request.method!=="GET") return new Response("Method not allowed",{status:405,headers});
   if(u.pathname==="/auth/steam") {
    const state=b64u(crypto.getRandomValues(new Uint8Array(24)));
@@ -37,9 +38,9 @@ export default {
   if(u.pathname==="/auth/steam/callback") {
    const stateCookie=request.headers.get("cookie")||"";
    const match=stateCookie.match(/(?:^|; )cs2_steam_state=([^;]+)/);
-   const state=u.searchParams.get("openid_state");
+   const state=u.searchParams.get("state");
    const clear="; Max-Age=0";
-   if(!match||!state||match[1]!==state) return new Response("Steam login state check failed. Please try again.",{status:400,headers:{...headers,"set-cookie":cookie("cs2_steam_state","",clear)}});
+   if(!match||!state||match[1]!==state||u.searchParams.get("openid_return_to")!==u.origin+"/auth/steam/callback?state="+encodeURIComponent(state)) return new Response("Steam login state check failed. Please try again.",{status:400,headers:{...headers,"set-cookie":cookie("cs2_steam_state","",clear)}});
    const claimed=u.searchParams.get("openid_claimed_id")||"";
    const identity=u.searchParams.get("openid_identity")||"";
    const m=claimed.match(/^https:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/);
@@ -55,7 +56,7 @@ export default {
   if(u.pathname==="/api/me") {
    const auth=request.headers.get("authorization")||"";
    const p=await verify(auth.startsWith("Bearer ")?auth.slice(7):"",env.SESSION_SECRET);
-   return Response.json(p?{authenticated:true,steamId:p.steamId}:{authenticated:false},{headers:{"cache-control":"no-store","access-control-allow-origin":site,"vary":"Origin"}});
+   return Response.json(p?{authenticated:true,steamId:p.steamId}:{authenticated:false},{headers:{"cache-control":"no-store","access-control-allow-origin":site,"access-control-allow-headers":"Authorization","vary":"Origin"}});
   }
   if(u.pathname==="/api/logout") return Response.json({ok:true},{headers:{"cache-control":"no-store"}});
   return new Response("CS2 SERVER Steam Auth Worker",{headers});
