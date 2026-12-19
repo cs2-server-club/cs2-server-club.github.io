@@ -1,64 +1,175 @@
 /**
- * CS2 SERVER — Steam OpenID 2.0 auth for Cloudflare Workers.
- * Configure SITE_ORIGIN and SESSION_SECRET in Worker settings.
+ * CS2 SERVER — Steam OpenID 2.0 authentication for Cloudflare Workers.
+ * Required Worker settings:
+ *   SITE_ORIGIN = https://cs2-server-club.github.io
+ *   SESSION_SECRET = random secret, at least 32 characters (Secret type)
  */
-const enc = new TextEncoder();
-const b64u = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-const fromB64u = (s) => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)), c=>c.charCodeAt(0));
-const cookie = (name,value,extra="") => `${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600${extra}`;
-const headers = {"content-type":"text/plain; charset=utf-8","cache-control":"no-store"};
-async function sign(payload, secret) {
-  const data=b64u(enc.encode(JSON.stringify(payload)));
-  const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
-  const sig=await crypto.subtle.sign("HMAC",key,enc.encode(data));
-  return data+"."+b64u(sig);
+const encoder = new TextEncoder();
+const textDecoder = new TextDecoder();
+const OPENID_NS = "http://specs.openid.net/auth/2.0";
+const STEAM_ENDPOINT = "https://steamcommunity.com/openid/login";
+const responseHeaders = {
+  "content-type": "text/plain; charset=utf-8",
+  "cache-control": "no-store"
+};
+
+function base64url(bytes) {
+  let binary = "";
+  for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "");
 }
-async function verify(token, secret) {
-  const [data,sig]=String(token||"").split(".");
-  if(!data||!sig) return null;
-  const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
-  const ok=await crypto.subtle.verify("HMAC",key,fromB64u(sig),enc.encode(data));
-  if(!ok) return null;
-  const p=JSON.parse(new TextDecoder().decode(fromB64u(data)));
-  return p.exp>Date.now()/1000?p:null;
+function fromBase64url(value) {
+  const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
+  return Uint8Array.from(atob(padded), c => c.charCodeAt(0));
 }
-function redirect(url, extraHeaders={}) { return new Response(null,{status:302,headers:{location:url,...extraHeaders}}); }
+function cookie(name, value, maxAge) {
+  return `${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+}
+function redirect(location, headers = {}) {
+  return new Response(null, { status: 302, headers: { location, ...headers } });
+}
+async function signSession(payload, secret) {
+  const data = base64url(encoder.encode(JSON.stringify(payload)));
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(data));
+  return data + "." + base64url(signature);
+}
+async function verifySession(token, secret) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 2) return null;
+  try {
+    const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    const valid = await crypto.subtle.verify("HMAC", key, fromBase64url(parts[1]), encoder.encode(parts[0]));
+    if (!valid) return null;
+    const payload = JSON.parse(textDecoder.decode(fromBase64url(parts[0])));
+    return payload.exp > Math.floor(Date.now() / 1000) ? payload : null;
+  } catch {
+    return null;
+  }
+}
+function corsHeaders(site) {
+  return {
+    "access-control-allow-origin": site,
+    "access-control-allow-methods": "GET, OPTIONS",
+    "access-control-allow-headers": "Authorization",
+    "access-control-max-age": "86400",
+    "vary": "Origin"
+  };
+}
+
 export default {
- async fetch(request,env) {
-  const u=new URL(request.url), site=(env.SITE_ORIGIN||"").replace(/\/$/,"");
-  if(!site||!env.SESSION_SECRET||env.SESSION_SECRET.length<32) return new Response("Worker setup incomplete: set SITE_ORIGIN and a 32+ character SESSION_SECRET.",{status:503,headers});
-  if(request.method==="OPTIONS") return new Response(null,{status:204,headers:{"access-control-allow-origin":site,"access-control-allow-methods":"GET, OPTIONS","access-control-allow-headers":"Authorization","access-control-max-age":"86400","vary":"Origin"}});
-  if(request.method!=="GET") return new Response("Method not allowed",{status:405,headers});
-  if(u.pathname==="/auth/steam") {
-   const state=b64u(crypto.getRandomValues(new Uint8Array(24)));
-   const callback=u.origin+"/auth/steam/callback";
-   const p=new URLSearchParams({openid_ns:"http://specs.openid.net/auth/2.0",openid_mode:"checkid_setup",openid_return_to:callback,openid_realm:u.origin+"/",openid_identity:"http://specs.openid.net/auth/2.0/identifier_select",openid_claimed_id:"http://specs.openid.net/auth/2.0/identifier_select",openid_state:state});
-   return redirect("https://steamcommunity.com/openid/login?"+p.toString(),{ "set-cookie":cookie("cs2_steam_state",state) });
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const site = (env.SITE_ORIGIN || "").replace(/\\/$/, "");
+    const secret = env.SESSION_SECRET || "";
+
+    if (!site || secret.length < 32) {
+      return new Response("Worker setup incomplete. Set SITE_ORIGIN and SESSION_SECRET in Worker settings.", { status: 503, headers: responseHeaders });
+    }
+
+    if (request.method === "OPTIONS") {
+      const origin = request.headers.get("Origin");
+      if (origin && origin !== site) return new Response("Forbidden", { status: 403, headers: responseHeaders });
+      return new Response(null, { status: 204, headers: corsHeaders(site) });
+    }
+    if (request.method !== "GET") return new Response("Method not allowed", { status: 405, headers: responseHeaders });
+
+    if (url.pathname === "/") {
+      return new Response("CS2 SERVER Steam Auth API is configured.", { headers: responseHeaders });
+    }
+
+    if (url.pathname === "/auth/steam") {
+      const state = base64url(crypto.getRandomValues(new Uint8Array(24)));
+      const callback = url.origin + "/auth/steam/callback";
+      const returnTo = callback + "?state=" + encodeURIComponent(state);
+      const params = new URLSearchParams({
+        "openid.ns": OPENID_NS,
+        "openid.mode": "checkid_setup",
+        "openid.return_to": returnTo,
+        "openid.realm": url.origin + "/",
+        "openid.identity": OPENID_NS + "/identifier_select",
+        "openid.claimed_id": OPENID_NS + "/identifier_select"
+      });
+      return redirect(STEAM_ENDPOINT + "?" + params.toString(), {
+        "set-cookie": cookie("cs2_steam_state", state, 600)
+      });
+    }
+
+    if (url.pathname === "/auth/steam/callback") {
+      const cookieHeader = request.headers.get("Cookie") || "";
+      const match = cookieHeader.match(/(?:^|;\\s*)cs2_steam_state=([^;]+)/);
+      const state = url.searchParams.get("state") || "";
+      const expectedReturnTo = url.origin + "/auth/steam/callback?state=" + encodeURIComponent(state);
+      const returnedTo = url.searchParams.get("openid.return_to") || "";
+      const clearState = cookie("cs2_steam_state", "", 0);
+
+      if (!match || !state || match[1] !== state || returnedTo !== expectedReturnTo) {
+        return new Response("Steam login state check failed. Please try again.", {
+          status: 400, headers: { ...responseHeaders, "set-cookie": clearState }
+        });
+      }
+
+      if (url.searchParams.get("openid.ns") !== OPENID_NS ||
+          url.searchParams.get("openid.mode") !== "id_res") {
+        return new Response("Steam did not return a valid OpenID response.", {
+          status: 400, headers: { ...responseHeaders, "set-cookie": clearState }
+        });
+      }
+
+      const claimedId = url.searchParams.get("openid.claimed_id") || "";
+      const identity = url.searchParams.get("openid.identity") || "";
+      const steamMatch = claimedId.match(/^https:\\/\\/steamcommunity\\.com\\/openid\\/id\\/(\\d{17})$/);
+      if (!steamMatch || identity !== claimedId) {
+        return new Response("Steam identity is invalid.", {
+          status: 400, headers: { ...responseHeaders, "set-cookie": clearState }
+        });
+      }
+
+      const check = new URLSearchParams();
+      for (const [key, value] of url.searchParams) {
+        if (key.startsWith("openid.")) check.append(key, value);
+      }
+      check.set("openid.mode", "check_authentication");
+
+      let verification;
+      try {
+        verification = await fetch(STEAM_ENDPOINT, {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          body: check.toString()
+        });
+      } catch {
+        return new Response("Could not contact Steam to verify this login.", {
+          status: 502, headers: { ...responseHeaders, "set-cookie": clearState }
+        });
+      }
+      const verificationText = await verification.text();
+      if (!verification.ok || !/^is_valid:true\\s*$/m.test(verificationText)) {
+        return new Response("Steam could not verify this login. Please try again.", {
+          status: 401, headers: { ...responseHeaders, "set-cookie": clearState }
+        });
+      }
+
+      const token = await signSession({
+        steamId: steamMatch[1],
+        exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60
+      }, secret);
+
+      return redirect(site + "/#steam_token=" + encodeURIComponent(token), {
+        "set-cookie": clearState
+      });
+    }
+
+    if (url.pathname === "/api/me") {
+      const authorization = request.headers.get("Authorization") || "";
+      const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      const session = await verifySession(token, secret);
+      return Response.json(
+        session ? { authenticated: true, steamId: session.steamId } : { authenticated: false },
+        { headers: { ...corsHeaders(site), "cache-control": "no-store" } }
+      );
+    }
+
+    return new Response("Not found", { status: 404, headers: responseHeaders });
   }
-  if(u.pathname==="/auth/steam/callback") {
-   const stateCookie=request.headers.get("cookie")||"";
-   const match=stateCookie.match(/(?:^|; )cs2_steam_state=([^;]+)/);
-   const state=u.searchParams.get("state");
-   const clear="; Max-Age=0";
-   if(!match||!state||match[1]!==state||u.searchParams.get("openid_return_to")!==u.origin+"/auth/steam/callback?state="+encodeURIComponent(state)) return new Response("Steam login state check failed. Please try again.",{status:400,headers:{...headers,"set-cookie":cookie("cs2_steam_state","",clear)}});
-   const claimed=u.searchParams.get("openid_claimed_id")||"";
-   const identity=u.searchParams.get("openid_identity")||"";
-   const m=claimed.match(/^https:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/);
-   if(!m||identity!==claimed||u.searchParams.get("openid_mode")!=="id_res") return new Response("Steam identity was not valid.",{status:400,headers});
-   const check=new URLSearchParams(u.searchParams);
-   check.set("openid_mode","check_authentication");
-   const result=await fetch("https://steamcommunity.com/openid/login",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:check.toString()});
-   const body=await result.text();
-   if(!result.ok||!/^is_valid:true\s*$/m.test(body)) return new Response("Steam could not verify this login.",{status:401,headers});
-   const token=await sign({steamId:m[1],exp:Math.floor(Date.now()/1000)+7*24*3600},env.SESSION_SECRET);
-   return redirect(site+"/#steam_token="+encodeURIComponent(token),{"set-cookie":cookie("cs2_steam_state","",clear)});
-  }
-  if(u.pathname==="/api/me") {
-   const auth=request.headers.get("authorization")||"";
-   const p=await verify(auth.startsWith("Bearer ")?auth.slice(7):"",env.SESSION_SECRET);
-   return Response.json(p?{authenticated:true,steamId:p.steamId}:{authenticated:false},{headers:{"cache-control":"no-store","access-control-allow-origin":site,"access-control-allow-headers":"Authorization","vary":"Origin"}});
-  }
-  if(u.pathname==="/api/logout") return Response.json({ok:true},{headers:{"cache-control":"no-store"}});
-  return new Response("CS2 SERVER Steam Auth Worker",{headers});
- }
 };
