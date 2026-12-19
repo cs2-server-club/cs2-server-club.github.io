@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),$=s=>Array.from(document.querySelectorAll(s)),KEY='cs2server-state-v5',LEGACY_KEY='cs2server-state-v4';
-const STEAM_AUTH_URL='https://SET-WORKER-URL.workers.dev',STEAM_TOKEN_KEY='cs2server-steam-session';
+const STEAM_AUTH_URL='https://cs2-steam-auth.kvirz.workers.dev',STEAM_TOKEN_KEY='cs2server-steam-session';
 const S={balance:120,favorites:[],items:[],history:[],messages:[{id:1,title:'Система',text:'Добро пожаловать в CS2 SERVER! Это демонстрационный профиль.',date:'Сегодня',unread:true},{id:2,title:'Обновления',text:'Новые карты и режимы скоро появятся в каталоге.',date:'Сегодня',unread:true}],cooldowns:{},purchases:[],currentPrivilege:'Bronze',steamProfile:'',steamId:'',theme:'auto',snow:true,sound:false,demoWardrobe:false,selected:null};
 const skins=[{id:'ak-redline',name:'AK-47 | Redline',weapon:'AK',type:'rifle',rarity:'classified',wear:'Field-Tested',color:'linear-gradient(135deg,#232a30,#8b3231 52%,#1b2328)'},{id:'m4-printstream',name:'M4A1-S | Printstream',weapon:'M4',type:'rifle',rarity:'covert',wear:'Minimal Wear',color:'linear-gradient(135deg,#d6d7d3,#69757b 55%,#252d32)'},{id:'awp-asiimov',name:'AWP | Asiimov',weapon:'AWP',type:'sniper',rarity:'covert',wear:'Field-Tested',color:'linear-gradient(135deg,#f0eee2,#e78a39 50%,#242c37)'},{id:'glock-vogue',name:'Glock-18 | Vogue',weapon:'G',type:'pistol',rarity:'classified',wear:'Minimal Wear',color:'linear-gradient(135deg,#31233c,#d779a8 52%,#24233a)'},{id:'usp-kill',name:'USP-S | Kill Confirmed',weapon:'USP',type:'pistol',rarity:'covert',wear:'Field-Tested',color:'linear-gradient(135deg,#22343a,#b34a4c 58%,#20252a)'},{id:'ak-ice',name:'AK-47 | Ice Coaled',weapon:'AK',type:'rifle',rarity:'rare',wear:'Factory New',color:'linear-gradient(135deg,#9fe5dc,#398b91 50%,#334f70)'}];
 function load(){
@@ -144,7 +144,7 @@ async function verifySteamSession(){
   try{const r=await fetch(STEAM_AUTH_URL+'/api/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const x=await r.json();if(x.authenticated&&/^\\d{17}$/.test(x.steamId)){S.steamId=x.steamId;profile()}else{localStorage.removeItem(STEAM_TOKEN_KEY);S.steamId='';profile()}}catch(e){console.warn('Steam session check failed',e)}
 }
 function handleSteamCallback(){
-  const m=location.hash.match(/(?:^|&)steam_token=([^&]+)/);
+  const m=location.hash.match(/#?steam_token=([^&]+)/);
   if(m){try{localStorage.setItem(STEAM_TOKEN_KEY,decodeURIComponent(m[1]))}catch(e){}history.replaceState(null,'',location.pathname+location.search);verifySteamSession()}
 }
 function connectSteamProfile(){
