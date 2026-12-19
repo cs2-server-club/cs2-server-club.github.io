@@ -60,7 +60,7 @@ function skinGate(){$('#skinGate').classList.toggle('hidden',S.demoWardrobe);$('
 function renderSkins(){const q=$('#skinSearch').value.toLowerCase(),t=$('#skinType').value,r=$('#skinRarity').value,host=$('#skinGrid');host.innerHTML='';skins.filter(s=>(s.name.toLowerCase().includes(q)||s.weapon.toLowerCase().includes(q))&&(t==='all'||s.type===t)&&(r==='all'||s.rarity===r)).forEach(s=>{const b=document.createElement('button');b.className='skin-item'+(S.selected===s.id?' selected':'');const sw=document.createElement('div');sw.className='swatch';sw.style.background=s.color;sw.textContent=s.weapon;const name=document.createElement('b');name.textContent=s.name;const meta=document.createElement('small');meta.textContent=s.wear+' · '+s.rarity.toUpperCase();b.append(sw,name,meta);b.onclick=()=>{S.selected=s.id;renderSkins();$('#weaponArt').textContent=s.weapon;$('#weaponArt').style.background=s.color;$('#weaponArt').style.webkitBackgroundClip='text';$('#weaponArt').style.color='transparent';$('#previewName').textContent=s.name;$('#previewMeta').textContent=s.wear+' · '+s.rarity.toUpperCase()};host.append(b)});if(!host.childElementCount)host.innerHTML='<p class="hint">Скины не найдены.</p>'}
 function renderCases(){
   renderHistory();
-  $$$('.open-case').forEach(button=>{
+  $('.open-case').forEach(button=>{
     const blocked=Number(S.cooldowns[button.dataset.case]||0)>Date.now();
     button.disabled=blocked;
     button.textContent=blocked?'Уже открыто':'Открыть бесплатно ↗';
@@ -141,7 +141,7 @@ function buyPrivilege(name,price){
 async function verifySteamSession(){
   const token=localStorage.getItem(STEAM_TOKEN_KEY);if(!token)return;
   if(STEAM_AUTH_URL.includes('SET-WORKER-URL'))return;
-  try{const r=await fetch(STEAM_AUTH_URL+'/api/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const x=await r.json();if(x.authenticated&&/^\\d{17}$/.test(x.steamId)){S.steamId=x.steamId;profile()}else{localStorage.removeItem(STEAM_TOKEN_KEY);S.steamId='';profile()}}catch(e){console.warn('Steam session check failed',e)}
+  try{const r=await fetch(STEAM_AUTH_URL+'/api/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const x=await r.json();if(x.authenticated&&/^\d{17}$/.test(x.steamId)){S.steamId=x.steamId;profile()}else{localStorage.removeItem(STEAM_TOKEN_KEY);S.steamId='';profile()}}catch(e){console.warn('Steam session check failed',e)}
 }
 function handleSteamCallback(){
   const m=location.hash.match(/#?steam_token=([^&]+)/);
